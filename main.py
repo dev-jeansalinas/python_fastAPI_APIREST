@@ -15,6 +15,12 @@ class Curso(BaseModel):
     nivel: str
     duracion: int
 
+class CursoUpdate(BaseModel):
+    nombre:Optional[str] = None
+    descripcion:Optional[str] = None
+    nivel: Optional[str] = None
+    duracion: Optional[int] = None
+
 #simularemos una base de datos
 
 cursos_db = []
@@ -41,29 +47,41 @@ def crear_curso(curso:Curso):
 
 @app.get('/cursos/{curso_id}',response_model=Curso)
 def obtener_curso(curso_id:str):
-    curso = next((curso for  curso in cursos_db if curso.id == curso_id), None) # con next tomamos la primera coincidencia del array devuelto
-    if curso is None:
-        raise HTTPException(status_code=404,detail='Curso no encontrado')
+    curso = validar_curso(curso_id)
     return curso
 
 # CRUD UPDATE (Actualizar / modificar)
-# PUT : odificaremos un recurso que coincida con el id que pidamos
+# PUT : Modificaremos un recurso que coincida con el id que pidamos
 
 @app.put('/cursos/{curso_id}',response_model=Curso)
 def actualizar_curso(curso_id:str, curso_actualizado:Curso):
-    curso = next((curso for  curso in cursos_db if curso.id == curso_id), None) # con next tomamos la primera coincidencia del array devuelto
-    if curso is None:
-        raise HTTPException(status_code=404,detail='Curso no encontrado')
+    curso = validar_curso(curso_id)
     curso_actualizado.id = curso_id
     index = cursos_db.index(curso) #Buscamos el indice exacto donde esta el curso en nuestra lista (DB)
     cursos_db[index] = curso_actualizado
     return curso_actualizado
+
+# CRUD UPDATE (Actualizar / modificar)
+# PATCH : Permite modificar un solo campo del curso que seleccionemos
+@app.patch('/cursos/{curso_id}',response_model=Curso)
+def actualizar_curso(curso_id:str, cambios:CursoUpdate):
+    curso = validar_curso(curso_id)
+    cambio_model = cambios.model_dump(exclude_unset=True)
+
+    for campo, valor in cambio_model.items():
+        setattr(curso,campo,valor)
+    return curso
 
 #CRUD DELETE (Borrar)
 # Delete: Eliminaremos un recurso que coincida con el ID que mandemos
 
 @app.delete('/cursos/{curso_id}',response_model=Curso)
 def eliminar_curso(curso_id:str):
+    curso = validar_curso(curso_id)
+    return curso
+
+# Funcion para validar la existencia del curso
+def validar_curso(curso_id:str):
     curso = next((curso for  curso in cursos_db if curso.id == curso_id), None) # con next tomamos la primera coincidencia del array devuelto
     if curso is None:
         raise HTTPException(status_code=404,detail='Curso no encontrado')
